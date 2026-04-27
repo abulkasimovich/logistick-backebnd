@@ -8,12 +8,16 @@ const app_module_1 = require("./app.module");
 const helmet_1 = require("helmet");
 async function bootstrap() {
     const app = await core_1.NestFactory.create(app_module_1.AppModule);
-    app.use((0, helmet_1.default)());
+    app.use((0, helmet_1.default)({
+        crossOriginResourcePolicy: false,
+    }));
     app.enableCors({
         origin: [
             'http://localhost:5173',
-            'https://logistick-frontend-b35u.vercel.app'
+            'https://logistick-frontend-b35u.vercel.app',
         ],
+        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'Authorization'],
         credentials: true,
     });
     app.setGlobalPrefix('api');

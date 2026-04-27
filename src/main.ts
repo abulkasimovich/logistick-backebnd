@@ -25,7 +25,7 @@ async function bootstrap() {
   });
 
   // Global prefix
-  // app.setGlobalPrefix('api');
+  app.setGlobalPrefix('api');
 
   // Validation pipe
   app.useGlobalPipes(
@@ -44,12 +44,12 @@ async function bootstrap() {
     .addBearerAuth()
     .build();
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('/docs', app, document);
+  SwaggerModule.setup('api/docs', app, document);
 
   const port = process.env.PORT || 3000;
   await app.listen(port);
-  console.log(`🚀 Fleet Command API running on: http://localhost:${port}`);
-  console.log(`📚 Swagger docs: http://localhost:${port}/docs`);
+  console.log(`🚀 Fleet Command API running on: http://localhost:${port}/api`);
+  console.log(`📚 Swagger docs: http://localhost:${port}/api/docs`);
 }
 
 bootstrap();
