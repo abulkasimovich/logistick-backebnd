@@ -10,7 +10,10 @@ async function bootstrap() {
     const app = await core_1.NestFactory.create(app_module_1.AppModule);
     app.use((0, helmet_1.default)());
     app.enableCors({
-        origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+        origin: [
+            'http://localhost:5173',
+            'https://logistick-frontend-b35u.vercel.app'
+        ],
         credentials: true,
     });
     app.setGlobalPrefix('api');
