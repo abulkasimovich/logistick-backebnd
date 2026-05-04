@@ -1,4 +1,3 @@
-import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
@@ -9,20 +8,12 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   // Security
-  app.use(
-    helmet({
-      crossOriginResourcePolicy: false,
-    }),
-  );
+  
   app.enableCors({
-    origin: [
-      'http://localhost:5173',
-      'https://logistick-frontend-b35u.vercel.app',
-    ],
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
     credentials: true,
   });
+  app.use(helmet());
 
   // Global prefix
   app.setGlobalPrefix('api');

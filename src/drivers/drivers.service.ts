@@ -1,103 +1,101 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, In } from 'typeorm';
+import { Repository } from 'typeorm';
 import { Driver } from './driver.entity';
 import { Load } from '../loads/load.entity';
 
 @Injectable()
 export class DriversService {
   constructor(
-    @InjectRepository(Driver) private readonly driverRepo: Repository<Driver>,
-    @InjectRepository(Load)   private readonly loadRepo:   Repository<Load>,
+    @InjectRepository(Driver)
+    private readonly driverRepo: Repository<Driver>,
+    @InjectRepository(Load)
+    private readonly loadRepo: Repository<Load>,
   ) {}
 
   async findAll(sort = 'revenue', order = 'desc') {
-    const allDrivers = await this.driverRepo.find({
-      where: { status: In(['active', 'on_trip', 'rest']) },
-    });
+    // Get all drivers with aggregated stats from loads
+    const drivers = await this.driverRepo.find();
 
-    const rawStats = await this.loadRepo
+    const stats = await this.loadRepo
       .createQueryBuilder('l')
       .select('l.driver_id', 'driver_id')
-      .addSelect('COUNT(*)',          'total_loads')
-      .addSelect('SUM(l.revenue)',    'total_revenue')
-      .addSelect('SUM(l.miles)',      'total_miles')
-      .addSelect('SUM(l.fuel_cost)',  'total_fuel')
+      .addSelect('COUNT(*)', 'total_loads')
+      .addSelect('SUM(l.revenue)', 'total_revenue')
+      .addSelect('SUM(l.miles)', 'total_miles')
+      .addSelect('SUM(l.fuel_cost)', 'total_fuel')
       .addSelect('SUM(l.driver_pay)', 'total_driver_pay')
       .groupBy('l.driver_id')
       .getRawMany();
 
-    const statsMap = new Map(rawStats.map((s: any) => [s.driver_id, s]));
+    const statsMap = new Map(stats.map(s => [s.driver_id, s]));
 
-    const enriched = allDrivers.map((d: Driver) => {
-      const s: any = statsMap.get(d.id) || {};
+    const result = drivers.map(d => {
+      const s = statsMap.get(d.id) || {};
       const revenue = parseFloat(s.total_revenue) || 0;
-      const miles   = parseFloat(s.total_miles)   || 0;
+      const miles = parseFloat(s.total_miles) || 0;
       return {
         ...d,
-        loads:      parseInt(s.total_loads)        || 0,
+        loads: parseInt(s.total_loads) || 0,
         revenue,
         miles,
-        fuel:       parseFloat(s.total_fuel)       || 0,
+        fuel: parseFloat(s.total_fuel) || 0,
         driver_pay: parseFloat(s.total_driver_pay) || 0,
         rpm: miles > 0 ? `$${(revenue / miles).toFixed(2)}` : '$0.00',
       };
     });
 
-    enriched.sort((a: any, b: any) => {
-      const av = a[sort] ?? 0;
-      const bv = b[sort] ?? 0;
-      return order === 'desc' ? bv - av : av - bv;
+    // Sort
+    result.sort((a, b) => {
+      const aVal = a[sort] || 0;
+      const bVal = b[sort] || 0;
+      return order === 'desc' ? bVal - aVal : aVal - bVal;
     });
 
-    return enriched.map((d: any, i: number) => ({ ...d, rank: i + 1 }));
+    return result.map((d, i) => ({ ...d, rank: i + 1 }));
   }
 
-  async findOne(id: string): Promise<Driver> {
-    const found = await this.driverRepo.findOne({ where: { id } });
-    if (!found) throw new NotFoundException('Driver not found');
-    return found;
+  async findOne(id: string) {
+    const driver = await this.driverRepo.findOne({ where: { id } });
+    if (!driver) throw new NotFoundException('Driver not found');
+    return driver;
   }
 
-  async create(dto: Partial<Driver>): Promise<Driver> {
-    const entity = this.driverRepo.create(dto);
-    return this.driverRepo.save(entity);
+  async create(dto: Partial<Driver>) {
+    const driver = this.driverRepo.create(dto);
+    return this.driverRepo.save(driver);
   }
 
-  async update(id: string, dto: Partial<Driver>): Promise<Driver> {
-    const entity = await this.findOne(id);
-    Object.assign(entity, dto);
-    return this.driverRepo.save(entity);
+  async update(id: string, dto: Partial<Driver>) {
+    const driver = await this.findOne(id);
+    Object.assign(driver, dto);
+    return this.driverRepo.save(driver);
   }
 
   async remove(id: string) {
-    const entity = await this.findOne(id);
-    entity.status = 'inactive';
-    await this.driverRepo.save(entity);
-    return { message: 'Driver deactivated', id };
+    const driver = await this.findOne(id);
+    await this.driverRepo.remove(driver);
+    return { message: 'Driver deleted' };
   }
 
   async getMetrics() {
     const active = await this.driverRepo.count({ where: { status: 'active' } });
     const onTrip = await this.driverRepo.count({ where: { status: 'on_trip' } });
-    const total  = await this.driverRepo.count();
 
-    const perDriver = await this.loadRepo
+    const stats = await this.loadRepo
       .createQueryBuilder('l')
-      .select('l.driver_id', 'driver_id')
-      .addSelect('COUNT(*)', 'cnt')
-      .groupBy('l.driver_id')
-      .getRawMany();
-
-    const avgLoads = perDriver.length
-      ? perDriver.reduce((s: number, r: any) => s + parseInt(r.cnt), 0) / perDriver.length
-      : 0;
+      .select('COUNT(DISTINCT l.driver_id)', 'driver_count')
+      .addSelect('AVG(counts.loads)', 'avg_loads')
+      .from(sq => {
+        return sq.select('l2.driver_id').addSelect('COUNT(*)', 'loads').from(Load, 'l2').groupBy('l2.driver_id');
+      }, 'counts')
+      .getRawOne();
 
     return {
       active,
       on_trip: onTrip,
-      total,
-      avg_loads_per_driver: parseFloat(avgLoads.toFixed(1)),
+      total: active + onTrip,
+      avg_loads_per_driver: parseFloat(stats?.avg_loads) || 0,
     };
   }
 }

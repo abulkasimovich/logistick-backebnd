@@ -9,9 +9,13 @@ import { CustomersModule } from './customers/customers.module';
 import { StatsModule } from './stats/stats.module';
 import { UsersModule } from './users/users.module';
 import { NotificationsGateway } from './gateway/notifications.gateway';
+import { ConfigModule } from '@nestjs/config';
 
 @Module({
   imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+    }),
     // Database
     TypeOrmModule.forRoot({
       type: 'postgres',

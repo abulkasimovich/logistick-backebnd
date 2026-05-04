@@ -11,9 +11,11 @@ import { User } from '../users/user.entity';
   imports: [
     TypeOrmModule.forFeature([User]),
     PassportModule,
-    JwtModule.register({
-      secret: process.env.JWT_SECRET || 'fleet_secret_key_min_32_chars',
-      signOptions: { expiresIn: process.env.JWT_EXPIRES_IN || '15m' },
+    JwtModule.registerAsync({           // ← register → registerAsync
+      useFactory: () => ({
+        secret: process.env.JWT_SECRET,
+        signOptions: { expiresIn: process.env.JWT_EXPIRES_IN || '15m' },
+      }),
     }),
   ],
   controllers: [AuthController],

@@ -2,7 +2,23 @@ import { DriversService } from './drivers.service';
 export declare class DriversController {
     private readonly driversService;
     constructor(driversService: DriversService);
-    findAll(sort?: string, order?: string): Promise<any[]>;
+    findAll(sort?: string, order?: string): Promise<{
+        rank: number;
+        loads: number;
+        revenue: number;
+        miles: number;
+        fuel: number;
+        driver_pay: number;
+        rpm: string;
+        id: string;
+        name: string;
+        truck_type: string;
+        terminal: string;
+        status: "active" | "on_trip" | "rest" | "inactive";
+        phone: string;
+        license_number: string;
+        created_at: Date;
+    }[]>;
     getMetrics(): Promise<{
         active: number;
         on_trip: number;
@@ -14,6 +30,5 @@ export declare class DriversController {
     update(id: string, body: any): Promise<import("./driver.entity").Driver>;
     remove(id: string): Promise<{
         message: string;
-        id: string;
     }>;
 }

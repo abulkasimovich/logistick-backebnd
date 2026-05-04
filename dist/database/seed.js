@@ -1,7 +1,5 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-require("dotenv/config");
-require("dotenv/config");
 require("reflect-metadata");
 const typeorm_1 = require("typeorm");
 const bcrypt = require("bcrypt");
@@ -10,6 +8,8 @@ const driver_entity_1 = require("../drivers/driver.entity");
 const customer_entity_1 = require("../customers/customer.entity");
 const dispatcher_entity_1 = require("../dispatchers/dispatcher.entity");
 const load_entity_1 = require("../loads/load.entity");
+const dotenv = require("dotenv");
+dotenv.config();
 const AppDataSource = new typeorm_1.DataSource({
     type: 'postgres',
     host: process.env.DB_HOST || 'localhost',

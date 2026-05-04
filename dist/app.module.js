@@ -18,12 +18,16 @@ const customers_module_1 = require("./customers/customers.module");
 const stats_module_1 = require("./stats/stats.module");
 const users_module_1 = require("./users/users.module");
 const notifications_gateway_1 = require("./gateway/notifications.gateway");
+const config_1 = require("@nestjs/config");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
 exports.AppModule = AppModule = __decorate([
     (0, common_1.Module)({
         imports: [
+            config_1.ConfigModule.forRoot({
+                isGlobal: true,
+            }),
             typeorm_1.TypeOrmModule.forRoot({
                 type: 'postgres',
                 host: process.env.DB_HOST || 'localhost',

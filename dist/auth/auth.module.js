@@ -23,9 +23,11 @@ exports.AuthModule = AuthModule = __decorate([
         imports: [
             typeorm_1.TypeOrmModule.forFeature([user_entity_1.User]),
             passport_1.PassportModule,
-            jwt_1.JwtModule.register({
-                secret: process.env.JWT_SECRET || 'fleet_secret_key_min_32_chars',
-                signOptions: { expiresIn: process.env.JWT_EXPIRES_IN || '15m' },
+            jwt_1.JwtModule.registerAsync({
+                useFactory: () => ({
+                    secret: process.env.JWT_SECRET,
+                    signOptions: { expiresIn: process.env.JWT_EXPIRES_IN || '15m' },
+                }),
             }),
         ],
         controllers: [auth_controller_1.AuthController],

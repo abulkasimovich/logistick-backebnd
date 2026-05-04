@@ -1,5 +1,3 @@
-import 'dotenv/config';
-import 'dotenv/config';
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
 import * as bcrypt from 'bcrypt';
@@ -9,6 +7,11 @@ import { Driver } from '../drivers/driver.entity';
 import { Customer } from '../customers/customer.entity';
 import { Dispatcher } from '../dispatchers/dispatcher.entity';
 import { Load } from '../loads/load.entity';
+import * as dotenv from 'dotenv';
+
+
+dotenv.config();
+
 
 const AppDataSource = new DataSource({
   type: 'postgres',
